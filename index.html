@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Turni di Casa</title>
 <meta name="description" content="I turni di casa divisi in modo equo fra coinquilini, in base a chi c'e davvero.">
 <meta name="app-version" content="__VERSIONE__">
@@ -18,6 +18,9 @@
 /* reset minimo, come quello che la pagina aveva su Claude */
 :root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
+/* niente pizzicate per ingrandire e niente zoom col doppio tocco:
+   restano lo scorrimento verticale e quello orizzontale delle tabelle */
+html{touch-action:pan-x pan-y}
 body{margin:0;padding:0}
 img{max-width:100%}
 [hidden]{display:none!important}
@@ -250,6 +253,16 @@ footer b{color:var(--fg-dim)}
 <script type="module" src="db-firebase.js"></script>
 <script src="engine.js"></script>
 <script src="app.js"></script>
+<script>
+/* Blocco dello zoom su iOS.
+   Safari ignora user-scalable=no in una scheda normale, ma rispetta questi
+   eventi; nell'app aggiunta alla schermata Home vale anche il meta viewport.
+   Lo scorrimento non è toccato: qui si annullano solo le pizzicate. */
+['gesturestart','gesturechange','gestureend'].forEach(function(evento){
+  document.addEventListener(evento, function(e){ e.preventDefault(); }, { passive: false });
+});
+</script>
+
 <script>
 /* Aggiornamenti automatici.
    Ogni pubblicazione stampa una versione nuova in questa pagina, in sw.js e in
