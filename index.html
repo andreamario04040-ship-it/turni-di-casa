@@ -290,8 +290,13 @@ footer b{color:var(--fg-dim)}
         });
       })
       .catch(function(){});
-    /* quando il service worker nuovo prende il comando, la pagina si rinfresca */
-    navigator.serviceWorker.addEventListener('controllerchange', ricarica);
+    /* Quando il service worker nuovo prende il comando, la pagina si rinfresca.
+       Alla primissima installazione no: lì non c'è niente da aggiornare, e una
+       ricarica alla prima apertura si vedrebbe come un difetto. */
+    var controllerIniziale = navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', function(){
+      if (controllerIniziale) ricarica();
+    });
   } else {
     document.addEventListener('visibilitychange', function(){
       if (!document.hidden) controllaVersione();
