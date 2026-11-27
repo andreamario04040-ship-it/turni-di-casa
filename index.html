@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Turni di Casa</title>
 <meta name="description" content="I turni di casa divisi in modo equo fra coinquilini, in base a chi c'e davvero.">
+<meta name="app-version" content="__VERSIONE__">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0F6F5C" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101312" media="(prefers-color-scheme: dark)">
@@ -250,11 +251,54 @@ footer b{color:var(--fg-dim)}
 <script src="engine.js"></script>
 <script src="app.js"></script>
 <script>
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', function(){
-    navigator.serviceWorker.register('sw.js').catch(function(){});
-  });
-}
+/* Aggiornamenti automatici.
+   Ogni pubblicazione stampa una versione nuova in questa pagina, in sw.js e in
+   version.json. Alla riapertura (o al ritorno in primo piano) l'app confronta
+   la sua versione con quella pubblicata: se differisce, si ricarica da sola. */
+(function(){
+  var meta = document.querySelector('meta[name="app-version"]');
+  var MIA = meta ? meta.content : '';
+  var provvisoria = !MIA || MIA.indexOf('__') === 0;   /* copia locale non pubblicata */
+  var ricaricando = false;
+
+  function ricarica(){
+    if (ricaricando || provvisoria) return;
+    /* paracadute contro i cicli: al massimo una ricarica ogni 30 secondi */
+    try {
+      var ultima = +(sessionStorage.getItem('turni.ricarica') || 0);
+      if (Date.now() - ultima < 30000) return;
+      sessionStorage.setItem('turni.ricarica', String(Date.now()));
+    } catch(e){}
+    ricaricando = true;
+    location.reload();
+  }
+
+  function controllaVersione(){
+    if (provvisoria) return;
+    fetch('version.json', { cache: 'no-store' })
+      .then(function(r){ return r.json(); })
+      .then(function(d){ if (d && d.versione && d.versione !== MIA) ricarica(); })
+      .catch(function(){});
+  }
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+      .then(function(reg){
+        reg.update().catch(function(){});
+        document.addEventListener('visibilitychange', function(){
+          if (!document.hidden) { reg.update().catch(function(){}); controllaVersione(); }
+        });
+      })
+      .catch(function(){});
+    /* quando il service worker nuovo prende il comando, la pagina si rinfresca */
+    navigator.serviceWorker.addEventListener('controllerchange', ricarica);
+  } else {
+    document.addEventListener('visibilitychange', function(){
+      if (!document.hidden) controllaVersione();
+    });
+  }
+  controllaVersione();
+})();
 </script>
 </body>
 </html>

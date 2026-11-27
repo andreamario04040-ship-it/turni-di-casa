@@ -1,0 +1,46 @@
+name: Pubblica su Pages
+
+# A ogni push su main: stampa il numero di versione nei file che lo prevedono
+# e pubblica. La versione è l'identificativo del commit, quindi cambia sempre:
+# è così che i telefoni si accorgono che c'è una versione nuova.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  pubblica:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Stampa la versione nei file
+        run: |
+          VER="${GITHUB_SHA::7}-$(date -u +%Y%m%d%H%M)"
+          echo "Versione: $VER"
+          sed -i "s/__VERSIONE__/$VER/g" index.html sw.js version.json
+          grep -q "$VER" index.html && grep -q "$VER" sw.js && grep -q "$VER" version.json
+          echo "Sostituzione riuscita in tutti e tre i file."
+
+      - name: Togli dal sito quello che non serve
+        run: rm -rf push .github
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deploy
+        uses: actions/deploy-pages@v4
