@@ -1,0 +1,10 @@
+{
+  "name": "turni-promemoria",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Promemoria serale dei turni di casa, inviato da GitHub Actions.",
+  "dependencies": {
+    "firebase": "10.12.5",
+    "web-push": "3.6.7"
+  }
+}
