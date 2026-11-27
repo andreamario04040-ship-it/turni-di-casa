@@ -42,5 +42,12 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
+
+      # Il passo seguente a volte interroga l'elenco degli artefatti prima che
+      # quello appena caricato risulti disponibile, e fallisce con
+      # "No artifacts named github-pages were found". Qualche secondo basta.
+      - name: Lascia registrare l'artefatto
+        run: sleep 10
+
       - id: deploy
         uses: actions/deploy-pages@v4
