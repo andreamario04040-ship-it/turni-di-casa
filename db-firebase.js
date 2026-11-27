@@ -126,6 +126,16 @@ async function avvia(){
   if (!casa) { chiediCodice(); window.__claudeResolve({ use: async () => null }); return; }
   const radice = 'case/' + casa;
 
+  /* Se arriva il link di un'altra casa mentre l'app è già aperta, il browser
+     cambia solo l'ancora e non ricarica niente: resteremmo sui turni vecchi. */
+  window.addEventListener('hashchange', () => {
+    const nuovo = pulisci(decodeURIComponent((location.hash || '').replace(/^#/, '')));
+    if (nuovo && nuovo !== casa) {
+      try { localStorage.setItem('turni.casa', nuovo); } catch (e) {}
+      location.reload();
+    }
+  });
+
   const dbShim = {
     doc(path){
       const ref = fs.doc(store, radice + '/' + path);
