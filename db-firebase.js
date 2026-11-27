@@ -29,6 +29,10 @@ function codiceCasa(){
   try { return pulisci(localStorage.getItem('turni.casa')); } catch(e){ return ''; }
 }
 
+function testo(s){
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
 function schermata(titolo, corpo){
   const d = document.createElement('div');
   d.className = 'wrap';
@@ -101,12 +105,21 @@ async function avvia(){
     store = fs.getFirestore(app);   /* niente cache offline, ma funziona */
   }
 
-  /* accesso anonimo: serve solo perché le regole possano pretendere un utente */
+  /* Accesso anonimo: serve solo perché le regole possano pretendere un utente.
+     Se fallisce è inutile proseguire: Firestore rifiuterebbe ogni lettura e
+     l'app sembrerebbe vuota invece che scollegata. Meglio dirlo chiaramente. */
   try {
-    const a = auth.getAuth(app);
-    await auth.signInAnonymously(a);
+    await auth.signInAnonymously(auth.getAuth(app));
   } catch (e) {
-    console.warn('accesso anonimo non riuscito', e && e.code);
+    const codice = (e && e.code) || '';
+    const spiega = codice.indexOf('operation-not-allowed') >= 0 || codice.indexOf('configuration-not-found') >= 0
+      ? 'Nella console Firebase, <b>Authentication → Sign-in method</b>, va abilitato il provider <b>Anonimo</b>.'
+      : 'Controlla la connessione e la configurazione del progetto.';
+    schermata('Accesso ai dati non riuscito',
+      '<p class="small muted" style="margin:0 0 .5rem">' + spiega + '</p>'
+      + '<p class="tiny muted" style="margin:0">Dettaglio tecnico: ' + testo(codice || String(e)) + '</p>');
+    window.__claudeResolve({ use: async () => null });
+    return;
   }
 
   const casa = codiceCasa();
