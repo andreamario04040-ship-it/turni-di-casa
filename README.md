@@ -60,8 +60,9 @@ non è autenticato; il codice impedisce di finire nei turni di qualcun altro.
 
 ### 3. GitHub Pages
 
-Nel repository: **Settings → Pages → Source: Deploy from a branch → `main` / `(root)`**.
-Dopo un minuto l'app è su `https://<utente>.github.io/<repository>/`.
+Già configurato: **Settings → Pages → Source: GitHub Actions**. Ogni `git push`
+su `main` fa partire il workflow `pages.yml`, che pubblica in meno di un minuto
+su `https://<utente>.github.io/<repository>/`.
 
 > Su un account gratuito GitHub Pages funziona solo con repository **pubblici**.
 > Nel codice non ci sono segreti: la configurazione Firebase è pubblica per
@@ -111,7 +112,24 @@ Su Android funzionano anche dal browser.
 8. Ogni scambio fatto a mano diventa un vincolo e tutta la settimana si
    ridistribuisce intorno.
 
-## Modifiche
+## Modifiche e aggiornamenti sui telefoni
 
 Tutto è JavaScript senza framework e senza passaggi di build: si modificano i
-file e si fa `git push`. GitHub Pages pubblica da solo in meno di un minuto.
+file e si fa `git push`.
+
+L'aggiornamento arriva da solo su ogni telefono, **alla prima riapertura
+dell'app** (o al primo ritorno in primo piano). Funziona così:
+
+1. Il workflow `pages.yml` stampa una versione nuova — identificativo del commit
+   più data — dentro `index.html`, `sw.js` e `version.json`.
+2. Cambiando `sw.js`, il browser riconosce un service worker nuovo, lo installa,
+   gli dà subito il comando (`skipWaiting` + `clients.claim`) e cancella la
+   cache della versione precedente.
+3. L'app, all'avvio e quando torna in primo piano, legge `version.json` senza
+   cache e si ricarica se non coincide con la propria versione.
+4. Il service worker scarica i file con `cache: 'reload'`, altrimenti GitHub
+   Pages continuerebbe a servire i vecchi per una decina di minuti.
+
+Un freno impedisce più di una ricarica ogni 30 secondi, così un errore di
+pubblicazione non può mandare l'app in ciclo. Se stai lavorando in locale la
+versione resta `__VERSIONE__` e il controllo si disattiva da solo.
